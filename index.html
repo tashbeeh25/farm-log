@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Farm field log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f6f0,#0e160d);--card:light-dark(#fff,#172315);--ink:light-dark(#15200f,#e7eee2);--mut:light-dark(#5b6754,#9fae97);--line:light-dark(#dfe3d6,#2a3a27);--g:light-dark(#2e6a28,#5aa94b);--g2:light-dark(#3f8536,#3f7f34);--band:light-dark(#2e6a28,#13280f);--w:#e8b520;--soil:light-dark(#7a5634,#a57a4f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--w);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:22px 0 26px}
+header .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{font-size:clamp(30px,6vw,46px);font-weight:800}
+.sync{font-size:13px;opacity:.85}
+.datebar{margin-top:18px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.datebar .lbl{width:100%;font-size:14px;opacity:.85}
+.arrow,.today{min-height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+.arrow{width:44px;font-size:22px;line-height:1}
+.today{padding:0 16px}
+.today.on{background:var(--w);color:#15200f}
+#date{min-height:44px;font-size:16px;border:0;border-radius:10px;padding:0 12px;background:#fff;color:#15200f;font-weight:600}
+.long{width:100%;font-family:Archivo,sans-serif;font-size:clamp(20px,4vw,26px);font-weight:600;margin-top:6px}
+.note{background:var(--w);color:#15200f;font-size:14px;padding:8px 0}
+</style>
+<header>
+  <div class="wrap">
+    <div class="top"><h1 id="title">Farm field log</h1><button class="today" id="csv">Export CSV</button></div>
+    <div class="datebar">
+      <span class="lbl">Date of visit</span>
+      <button class="arrow" id="prev" aria-label="Previous day">‹</button>
+      <input type="date" id="date" aria-label="Date of visit">
+      <button class="arrow" id="next" aria-label="Next day">›</button>
+      <button class="today" id="today">Today</button>
+      <div class="long" id="long"></div>
+    </div>
+  </div>
+</header>
+<div class="note"><div class="wrap">Entries are saved on this device and browser. Use Export CSV to keep a backup.</div></div>
+
+<style>
+main{padding:22px 0 48px}
+.intro{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.intro h2{font-size:clamp(24px,4vw,32px)}
+.intro p{margin:0;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px}
+.fld{display:flex;flex-direction:column;text-align:left;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card);transition:transform .15s}
+.fld:hover{transform:translateY(-2px)}
+.plot{height:110px;position:relative;background:repeating-linear-gradient(var(--a),var(--g) 0 12px,var(--g2) 12px 24px)}
+.fld.done .plot{background:repeating-linear-gradient(var(--a),#d9a514 0 12px,var(--w) 12px 24px)}
+.plot b{position:absolute;left:12px;bottom:10px;background:rgba(0,0,0,.55);color:#fff;font:800 26px Archivo,sans-serif;padding:2px 10px;border-radius:8px}
+.plot i{position:absolute;right:10px;top:10px;font-style:normal;background:#fff;color:#15200f;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px}
+.fld .info{padding:12px 14px 14px}
+.fld h3{font-size:19px}
+.fld p{margin:4px 0 0;font-size:14px;color:var(--mut)}
+</style>
+<main id="home" class="wrap">
+  <div class="intro"><h2>Which field did you visit?</h2><p id="sum"></p></div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<style>
+#page2{padding:18px 0 56px}
+.back{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 16px;font-weight:600}
+.fhead{display:flex;align-items:center;gap:14px;margin:18px 0 6px}
+.fhead .sw{width:56px;height:56px;border-radius:12px;flex:none;background:repeating-linear-gradient(var(--a),var(--g) 0 8px,var(--g2) 8px 16px)}
+.fhead h2{font-size:clamp(30px,6vw,44px)}
+.fhead p{margin:4px 0 0;color:var(--mut)}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px;margin-top:18px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.ph h3{font-size:20px}
+.link{border:0;background:none;color:var(--g);font-weight:600;min-height:44px;padding:0 4px}
+.acts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.act{display:flex;align-items:center;gap:8px}
+.act label{flex:1;display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-weight:500}
+.act input{width:22px;height:22px;accent-color:var(--g);flex:none}
+.act input:checked+span{font-weight:600}
+.act label:has(input:checked){border-color:var(--g);background:color-mix(in srgb,var(--g) 12%,transparent)}
+.act .x{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:none;font-size:20px;color:#c0392b}
+.add{display:flex;gap:8px;margin-top:12px}
+.add input{flex:1;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:var(--bg)}
+.btn{min-height:46px;border:0;border-radius:10px;background:var(--g);color:#fff;font-weight:600;padding:0 18px}
+textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;background:var(--bg);resize:vertical}
+.saved{font-size:13px;color:var(--mut);min-height:20px;margin-top:6px}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.hist li:first-child{border-top:0}
+.hist b{display:block;font-weight:600}
+.hist span{color:var(--mut)}
+.empty{color:var(--mut);font-size:15px;margin:0}
+</style>
+<section id="page2" class="wrap hidden">
+  <button class="back" id="back">← All fields</button>
+  <div class="fhead"><div class="sw" id="sw"></div><div><h2 id="fname">Field</h2><p id="fdate"></p></div></div>
+  <div class="cols">
+    <div class="panel">
+      <div class="ph"><h3>Activities done</h3><button class="link" id="edit">Edit list</button></div>
+      <ul class="acts" id="acts"></ul>
+      <form class="add" id="addf"><input id="newact" placeholder="Add an activity, e.g. Fencing" maxlength="60" autocomplete="off" aria-label="New activity"><button class="btn">Add</button></form>
+    </div>
+    <div style="display:grid;gap:22px;align-content:start">
+      <div class="panel">
+        <div class="ph"><h3>Notes</h3></div>
+        <textarea id="notes" placeholder="Crop condition, products used, quantities, issues spotted…"></textarea>
+        <div class="saved" id="saved"></div>
+      </div>
+      <div class="panel">
+        <div class="ph"><h3>Recent visits</h3></div>
+        <ul class="hist" id="hist"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const FIELDS=[1,2,3,4,5,6,7];
+const ANG=['45deg','90deg','135deg','0deg','60deg','120deg','30deg'];
+const DEF=['Ploughing','Seeding','Fertilising','Spraying','Irrigation','Weeding','Harvesting','Inspection'];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const nice=(s,o)=>parse(s).toLocaleDateString(undefined,o||{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+let date=ymd(new Date()),field=null,store=null,logs={},acts=DEF.slice(),loaded=false,cfgLoaded=false,editing=false,hist=[],unDate=null,unField=null,timer=null;
+
+/* storage: online db, or this device as fallback */
+const L={get(){try{return JSON.parse(localStorage.getItem('farm-log')||'{}')}catch{return{}}},put(o){try{localStorage.setItem('farm-log',JSON.stringify(o))}catch{}}};
+function localStore(){
+  const subs=new Set(),emit=()=>subs.forEach(f=>f());
+  const w=f=>{subs.add(f);f();return()=>subs.delete(f)};
+  return{
+    watchDate:(d,cb)=>w(()=>cb(Object.values(L.get().logs||{}).filter(l=>l.date===d),false)),
+    watchField:(n,cb)=>w(()=>cb(Object.values(L.get().logs||{}).filter(l=>l.field===n))),
+    watchConfig:cb=>w(()=>cb(L.get().acts||null,false)),
+    saveLog:l=>{const o=L.get();(o.logs=o.logs||{})[l.date+'_'+l.field]=l;L.put(o);emit();return Promise.resolve()},
+    saveConfig:a=>{const o=L.get();o.acts=a;L.put(o);emit();return Promise.resolve()}
+  };
+}
+function dbStore(db){
+  return{
+    watchDate:(d,cb,e)=>db.collection('logs').where('date','==',d).onSnapshot(s=>cb(s.docs.map(x=>x.data()),s.metadata?.fromCache),e),
+    watchField:(n,cb)=>db.collection('logs').where('field','==',n).onSnapshot(s=>cb(s.docs.map(x=>x.data()))),
+    watchConfig:cb=>db.doc('config/activities').onSnapshot(s=>cb(s.exists?s.data().list:null,s.metadata?.fromCache)),
+    saveLog:l=>db.doc('logs/'+l.date+'_'+l.field).set(l),
+    saveConfig:a=>db.doc('config/activities').set({list:a})
+  };
+}
+const q={};
+function queue(key,fn){q[key]=(q[key]||Promise.resolve()).then(fn).catch(()=>{$('saved').textContent='Could not save, please try again.'});return q[key]}
+
+/* date */
+function setDate(d){
+  date=d;$('date').value=d;$('long').textContent=nice(d);
+  $('today').classList.toggle('on',d===ymd(new Date()));
+  subDate();render();
+}
+function shift(n){const d=parse(date);d.setDate(d.getDate()+n);setDate(ymd(d))}
+function subDate(){
+  if(!store)return;
+  unDate&&unDate();loaded=false;logs={};
+  unDate=store.watchDate(date,(rows,cache)=>{logs={};rows.forEach(r=>{if(r.date===date)logs[r.field]=r});if(!cache)loaded=true;render()},()=>{$('sync').textContent='Connection problem'});
+}
+
+/* views */
+function render(){field?renderField():renderHome()}
+function renderHome(){
+  const visited=FIELDS.filter(n=>logs[n]&&(logs[n].done?.length||logs[n].notes));
+  $('sum').textContent=store?(loaded?`${visited.length} of 7 fields logged`:'Loading…'):'';
+  $('grid').innerHTML=FIELDS.map(n=>{
+    const l=logs[n],d=l?.done||[],v=d.length||l?.notes;
+    return `<button class="fld${v?' done':''}" data-f="${n}" style="--a:${ANG[n-1]}">
+      <div class="plot"><b>${n}</b>${v?'<i>✓ Logged</i>':''}</div>
+      <div class="info"><h3>Field ${n}</h3><p>${d.length?esc(d.slice(0,3).join(', '))+(d.length>3?` +${d.length-3} more`:''):v?'Notes only':'No activities logged'}</p></div></button>`}).join('');
+}
+function cur(){return logs[field]||{date,field,done:[],notes:''}}
+function renderField(){
+  const l=cur(),done=l.done||[],list=[...acts,...done.filter(a=>!acts.includes(a))],ok=store&&loaded;
+  $('sw').style.setProperty('--a',ANG[field-1]);
+  $('fname').textContent='Field '+field;
+  $('fdate').textContent=nice(date);
+  $('edit').textContent=editing?'Done':'Edit list';
+  $('acts').innerHTML=list.length?list.map((a,i)=>`<li class="act"><label><input type="checkbox" data-a="${esc(a)}" ${done.includes(a)?'checked':''} ${ok?'':'disabled'}><span>${esc(a)}</span></label>${editing&&acts.includes(a)?`<button class="x" data-x="${esc(a)}" aria-label="Remove ${esc(a)}">×</button>`:''}</li>`).join(''):'<p class="empty">No activities yet. Add one below.</p>';
+  const t=$('notes');t.disabled=!ok;if(document.activeElement!==t)t.value=l.notes||'';
+  $('saved').textContent=!store?'Connecting…':!loaded?'Loading…':l.updated?'Saved '+new Date(l.updated).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'';
+  const h=hist.filter(x=>x.done?.length||x.notes).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+  $('hist').innerHTML=h.length?h.map(x=>`<li><b>${esc(nice(x.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))}</b><span>${esc((x.done||[]).join(', ')||'Notes only')}</span></li>`).join(''):'<p class="empty">No visits logged for this field yet.</p>';
+}
+function save(patch){
+  if(!store||!loaded)return;
+  const l={...cur(),...patch,date,field,updated:Date.now()};logs[field]=l;
+  $('saved').textContent='Saving…';
+  queue(date+'_'+field,()=>store.saveLog(l)).then(()=>render());
+}
+function route(){
+  const m=location.hash.match(/^#field-([1-7])$/),f=m?+m[1]:null;
+  if(f!==field){editing=false;unField&&unField();unField=null;hist=[];}
+  field=f;
+  $('home').classList.toggle('hidden',!!f);$('page2').classList.toggle('hidden',!f);
+  if(f&&store&&!unField)unField=store.watchField(f,rows=>{hist=rows;render()});
+  render();scrollTo(0,0);
+}
+
+/* events */
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
+$('today').onclick=()=>setDate(ymd(new Date()));
+$('date').onchange=e=>e.target.value&&setDate(e.target.value);
+$('grid').onclick=e=>{const b=e.target.closest('[data-f]');if(b)location.hash='field-'+b.dataset.f};
+$('back').onclick=()=>{location.hash=''};
+addEventListener('hashchange',route);
+$('acts').onchange=e=>{const a=e.target.dataset.a;if(a==null)return;const d=new Set(cur().done||[]);e.target.checked?d.add(a):d.delete(a);save({done:[...d]})};
+$('acts').onclick=e=>{const x=e.target.closest('[data-x]');if(!x||!cfgLoaded)return;acts=acts.filter(a=>a!==x.dataset.x);store.saveConfig(acts);render()};
+$('edit').onclick=()=>{editing=!editing;render()};
+$('addf').onsubmit=e=>{e.preventDefault();const v=$('newact').value.trim();if(!v||!store||!cfgLoaded)return;if(!acts.some(a=>a.toLowerCase()===v.toLowerCase())){acts=[...acts,v];store.saveConfig(acts)}$('newact').value='';render()};
+$('notes').oninput=e=>{clearTimeout(timer);$('saved').textContent='Typing…';timer=setTimeout(()=>save({notes:e.target.value}),700)};
+
+/* start */
+function exportCsv(){
+  const all=Object.values(L.get().logs||{}).filter(l=>(l.done||[]).length||l.notes).sort((a,b)=>a.date.localeCompare(b.date)||a.field-b.field);
+  const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Date','Field','Activities','Notes'],...all.map(l=>[l.date,'Field '+l.field,(l.done||[]).join('; '),l.notes||''])];
+  const blob=new Blob([rows.map(r=>r.map(c).join(',')).join('\r\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='farm-log-'+ymd(new Date())+'.csv';document.body.appendChild(a);a.click();a.remove();
+}
+$('csv').onclick=exportCsv;
+store=localStore();
+store.watchConfig(list=>{if(list)acts=list;cfgLoaded=true;render()});
+setDate(date);route();
+}
+</script>
+</body>
+</html>
